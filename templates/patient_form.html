@@ -1,0 +1,106 @@
+{% extends "base.html" %}
+{% block title %}{{ 'Edit Patient' if mode == 'edit' else 'New Patient' }} — OncoLens{% endblock %}
+{% block content %}
+
+<div class="container" style="padding-top:100px; padding-bottom:60px; max-width:760px;">
+
+  <div style="display:flex; align-items:center; gap:16px; margin-bottom:36px;">
+    <a href="{{ url_for('patients') }}" class="btn btn-outline btn-sm">← Back</a>
+    <div>
+      <div class="section-tag">{{ 'Edit' if mode == 'edit' else 'New' }} Patient</div>
+      <h2 style="margin-top:4px;">{{ 'Update Patient Record' if mode == 'edit' else 'Add New Patient' }}</h2>
+    </div>
+  </div>
+
+  {% set p = patient or {} %}
+  <form method="POST" id="patient-form">
+
+    <!-- ── Personal details ──────────────────────────────────────── -->
+    <div class="card" style="margin-bottom:24px;">
+      <h3 style="margin-bottom:24px; font-size:1.1rem;">Personal Details</h3>
+
+      <div class="grid-2" style="gap:20px;">
+        <div class="form-group" style="margin-bottom:0;">
+          <label class="form-label">Full Name <span style="color:var(--danger);">*</span></label>
+          <input type="text" name="full_name" class="form-input"
+                 value="{{ p.get('full_name','') }}"
+                 placeholder="Jane Doe" required>
+        </div>
+        <div class="form-group" style="margin-bottom:0;">
+          <label class="form-label">Hospital / Clinic Patient ID</label>
+          <input type="text" name="patient_id" class="form-input"
+                 value="{{ p.get('patient_id','') }}"
+                 placeholder="e.g. MH-00124">
+        </div>
+      </div>
+
+      <div class="grid-2" style="gap:20px; margin-top:20px;">
+        <div class="form-group" style="margin-bottom:0;">
+          <label class="form-label">Age</label>
+          <input type="number" name="age" class="form-input" min="1" max="149"
+                 value="{{ p.get('age','') }}"
+                 placeholder="45">
+        </div>
+        <div class="form-group" style="margin-bottom:0;">
+          <label class="form-label">Gender</label>
+          <select name="gender" class="form-input">
+            {% set genders = ['Male', 'Female', 'Other', 'Prefer not to say'] %}
+            <option value="">— Select —</option>
+            {% for g in genders %}
+            <option value="{{ g }}" {{ 'selected' if p.get('gender') == g }}>{{ g }}</option>
+            {% endfor %}
+          </select>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── Contact ────────────────────────────────────────────────── -->
+    <div class="card" style="margin-bottom:24px;">
+      <h3 style="margin-bottom:24px; font-size:1.1rem;">Contact Information</h3>
+      <div class="grid-2" style="gap:20px;">
+        <div class="form-group" style="margin-bottom:0;">
+          <label class="form-label">Phone</label>
+          <input type="tel" name="phone" class="form-input"
+                 value="{{ p.get('phone','') }}"
+                 placeholder="+91 98765 43210">
+        </div>
+        <div class="form-group" style="margin-bottom:0;">
+          <label class="form-label">Email</label>
+          <input type="email" name="email" class="form-input"
+                 value="{{ p.get('email','') }}"
+                 placeholder="patient@email.com">
+        </div>
+      </div>
+    </div>
+
+    <!-- ── Medical history ────────────────────────────────────────── -->
+    <div class="card" style="margin-bottom:24px;">
+      <h3 style="margin-bottom:24px; font-size:1.1rem;">Medical Information</h3>
+      <div class="form-group">
+        <label class="form-label">Medical History</label>
+        <textarea name="medical_history" class="form-input" rows="3"
+                  placeholder="Previous diagnoses, surgeries, chronic conditions…">{{ p.get('medical_history','') }}</textarea>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Current Symptoms</label>
+        <textarea name="symptoms" class="form-input" rows="3"
+                  placeholder="Describe presenting symptoms…">{{ p.get('symptoms','') }}</textarea>
+      </div>
+      <div class="form-group" style="margin-bottom:0;">
+        <label class="form-label">Additional Notes</label>
+        <textarea name="notes" class="form-input" rows="2"
+                  placeholder="Any other relevant information…">{{ p.get('notes','') }}</textarea>
+      </div>
+    </div>
+
+    <!-- ── Actions ────────────────────────────────────────────────── -->
+    <div style="display:flex; gap:12px; flex-wrap:wrap;">
+      <button type="submit" class="btn btn-primary" style="flex:1; min-width:180px;">
+        {{ '💾 Update Patient' if mode == 'edit' else '✅ Save &amp; Go to Analysis' }}
+      </button>
+      <a href="{{ url_for('patients') }}" class="btn btn-outline">Cancel</a>
+    </div>
+
+  </form>
+</div>
+{% endblock %}

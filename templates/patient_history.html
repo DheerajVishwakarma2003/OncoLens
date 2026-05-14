@@ -1,0 +1,144 @@
+{% extends "base.html" %}
+{% block title %}Patient History — OncoLens{% endblock %}
+{% block content %}
+
+<div class="container" style="padding-top:100px; padding-bottom:60px;">
+
+  <div style="display:flex; align-items:flex-start; gap:16px; margin-bottom:36px; flex-wrap:wrap;">
+    <a href="{{ url_for('patients') }}" class="btn btn-outline btn-sm" style="margin-top:4px;">← Back</a>
+    <div style="flex:1;">
+      <div class="section-tag">Patient Record</div>
+      <h2 style="margin-top:4px;">{{ patient.get('full_name', 'Unknown Patient') }}</h2>
+      <p style="margin-top:6px;">Full prediction history and patient details.</p>
+    </div>
+    <div style="display:flex; gap:10px;">
+      <a href="{{ url_for('dashboard') }}?patient_id={{ patient.get('id','') }}" class="btn btn-primary btn-sm">🔬 New Analysis</a>
+      <a href="{{ url_for('edit_patient', patient_id=patient.get('id','')) }}" class="btn btn-outline btn-sm">✏️ Edit</a>
+    </div>
+  </div>
+
+  <!-- Patient info card -->
+  <div class="card" style="margin-bottom:28px;">
+    <h3 style="margin-bottom:20px; font-size:1rem;">Patient Details</h3>
+    <div style="display:grid; grid-template-columns:repeat(auto-fill, minmax(160px,1fr)); gap:20px;">
+      {% set fields = [
+        ('Full Name',  patient.get('full_name')),
+        ('Patient ID', patient.get('patient_id')),
+        ('Age',        (patient.get('age')|string + ' yrs') if patient.get('age') else None),
+        ('Gender',     patient.get('gender')),
+        ('Phone',      patient.get('phone')),
+        ('Email',      patient.get('email')),
+        ('Added',      patient.get('created_at','')[:10] if patient.get('created_at') else None),
+      ] %}
+      {% for label, val in fields if val %}
+      <div>
+        <p style="font-size:0.7rem;color:var(--text-3);font-weight:700;text-transform:uppercase;letter-spacing:.08em;margin-bottom:4px;">{{ label }}</p>
+        <p style="font-size:0.875rem;font-weight:700;color:var(--text);">{{ val }}</p>
+      </div>
+      {% endfor %}
+    </div>
+
+    {% if patient.get('medical_history') or patient.get('symptoms') or patient.get('notes') %}
+    <div class="divider"></div>
+    <div style="display:grid; grid-template-columns:repeat(auto-fill,minmax(240px,1fr)); gap:20px;">
+      {% if patient.get('medical_history') %}
+      <div>
+        <p style="font-size:0.7rem;color:var(--text-3);font-weight:700;text-transform:uppercase;letter-spacing:.08em;margin-bottom:4px;">Medical History</p>
+        <p style="font-size:0.875rem;color:var(--text-2);">{{ patient.medical_history }}</p>
+      </div>
+      {% endif %}
+      {% if patient.get('symptoms') %}
+      <div>
+        <p style="font-size:0.7rem;color:var(--text-3);font-weight:700;text-transform:uppercase;letter-spacing:.08em;margin-bottom:4px;">Symptoms</p>
+        <p style="font-size:0.875rem;color:var(--text-2);">{{ patient.symptoms }}</p>
+      </div>
+      {% endif %}
+      {% if patient.get('notes') %}
+      <div>
+        <p style="font-size:0.7rem;color:var(--text-3);font-weight:700;text-transform:uppercase;letter-spacing:.08em;margin-bottom:4px;">Notes</p>
+        <p style="font-size:0.875rem;color:var(--text-2);">{{ patient.notes }}</p>
+      </div>
+      {% endif %}
+    </div>
+    {% endif %}
+  </div>
+
+  <!-- Predictions table -->
+  <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:16px;">
+    <h3>Analysis History <span class="badge badge-neutral mono" style="margin-left:10px;">{{ predictions|length }}</span></h3>
+  </div>
+
+  {% if predictions %}
+  <div class="card" style="padding:0; overflow:hidden;">
+    <div style="overflow-x:auto;">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>#</th>
+            <th>Result</th>
+            <th>Classification</th>
+            <th>Confidence</th>
+            <th>Date &amp; Time</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for pred in predictions %}
+          <tr>
+            <td class="mono text-muted">{{ loop.index }}</td>
+            <td>
+              {% if pred.is_malignant %}
+                <span class="badge badge-danger">⚠ Malignant</span>
+              {% else %}
+                <span class="badge badge-accent">✓ Benign</span>
+              {% endif %}
+            </td>
+            <td class="mono" style="color:{{ 'var(--danger)' if pred.is_malignant else 'var(--accent)' }}; font-weight:700;">
+              {{ pred.label }}
+            </td>
+            <td>
+              <div style="display:flex; align-items:center; gap:10px;">
+                <div style="flex:1; max-width:100px; height:6px; background:var(--surface-2); border-radius:100px; overflow:hidden;">
+                  <div style="height:100%; width:{{ pred.confidence }}%; background:{{ 'var(--danger)' if pred.is_malignant else 'var(--accent)' }}; border-radius:100px;"></div>
+                </div>
+                <span class="mono" style="font-size:0.85rem;">{{ pred.confidence }}%</span>
+              </div>
+            </td>
+            <td class="mono text-muted" style="font-size:0.8rem;">
+              {{ pred.get('created_at','')[:19].replace('T',' ') if pred.get('created_at') else 'N/A' }}
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- Summary stats -->
+  {% set mal_count = predictions|selectattr('is_malignant')|list|length %}
+  {% set ben_count = predictions|length - mal_count %}
+  <div class="grid-3 mt-24" style="gap:16px; max-width:600px;">
+    <div class="card card-sm" style="text-align:center;">
+      <p class="mono" style="font-size:1.8rem; font-weight:700; color:var(--accent);">{{ predictions|length }}</p>
+      <p style="font-size:0.75rem; color:var(--text-3); text-transform:uppercase; letter-spacing:.08em; margin-top:4px;">Total Analyses</p>
+    </div>
+    <div class="card card-sm" style="text-align:center;">
+      <p class="mono" style="font-size:1.8rem; font-weight:700; color:var(--accent);">{{ ben_count }}</p>
+      <p style="font-size:0.75rem; color:var(--text-3); text-transform:uppercase; letter-spacing:.08em; margin-top:4px;">Benign</p>
+    </div>
+    <div class="card card-sm" style="text-align:center;">
+      <p class="mono" style="font-size:1.8rem; font-weight:700; color:var(--danger);">{{ mal_count }}</p>
+      <p style="font-size:0.75rem; color:var(--text-3); text-transform:uppercase; letter-spacing:.08em; margin-top:4px;">Malignant</p>
+    </div>
+  </div>
+
+  {% else %}
+  <div class="card" style="text-align:center; padding:48px;">
+    <div style="font-size:2.5rem; margin-bottom:12px;">📊</div>
+    <h3 style="margin-bottom:8px;">No analyses yet</h3>
+    <p style="margin-bottom:20px;">Run the first analysis for this patient from the dashboard.</p>
+    <a href="{{ url_for('dashboard') }}?patient_id={{ patient.get('id','') }}" class="btn btn-primary">🔬 Start Analysis</a>
+  </div>
+  {% endif %}
+
+</div>
+{% endblock %}

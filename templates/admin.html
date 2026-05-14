@@ -1,0 +1,96 @@
+{% extends "base.html" %}
+{% block title %}Admin Panel — OncoLens{% endblock %}
+{% block content %}
+
+<div class="container" style="padding-top:100px; padding-bottom:60px;">
+  <div style="margin-bottom:40px;">
+    <div class="section-tag">Admin</div>
+    <h2>System Dashboard</h2>
+    <p style="margin-top:8px;">Manage all registered users and monitor system activity.</p>
+  </div>
+
+  <!-- Stats row -->
+  <div class="grid-3 mb-24" style="gap:20px;">
+    <div class="card card-sm" style="text-align:center;">
+      <p class="mono" style="font-size:2.2rem; font-weight:700; color:var(--accent);">{{ users|length }}</p>
+      <p style="font-size:0.8rem; color:var(--text-3); text-transform:uppercase; letter-spacing:0.1em; margin-top:4px;">Total Users</p>
+    </div>
+    <div class="card card-sm" style="text-align:center;">
+      <p class="mono" style="font-size:2.2rem; font-weight:700; color:var(--accent);">{{ users|selectattr('is_subscribed')|list|length }}</p>
+      <p style="font-size:0.8rem; color:var(--text-3); text-transform:uppercase; letter-spacing:0.1em; margin-top:4px;">Pro Subscribers</p>
+    </div>
+    <div class="card card-sm" style="text-align:center;">
+      <p class="mono" style="font-size:2.2rem; font-weight:700; color:var(--accent);">
+        {{ users|sum(attribute='prediction_count') if users else 0 }}
+      </p>
+      <p style="font-size:0.8rem; color:var(--text-3); text-transform:uppercase; letter-spacing:0.1em; margin-top:4px;">Total Predictions</p>
+    </div>
+  </div>
+
+  <!-- Users table -->
+  <div class="card" style="padding:0; overflow:hidden;">
+    <div style="padding:24px 28px; border-bottom:1px solid var(--border); display:flex; align-items:center; justify-content:space-between;">
+      <h3>Registered Users</h3>
+      <input type="text" id="user-search" class="form-input" style="width:240px; padding:8px 14px; font-size:0.85rem;" placeholder="🔍 Search by email…">
+    </div>
+
+    {% if users %}
+    <div style="overflow-x:auto;">
+      <table class="data-table" id="user-table">
+        <thead>
+          <tr>
+            <th>#</th>
+            <th>Email</th>
+            <th>Role</th>
+            <th>Predictions</th>
+            <th>Subscription</th>
+            <th>Joined</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for user in users %}
+          <tr>
+            <td class="mono text-muted">{{ loop.index }}</td>
+            <td><strong>{{ user.email or user.id[:16] + '…' }}</strong></td>
+            <td>
+              {% if user.get('role') == 'admin' %}
+                <span class="badge badge-warning">Admin</span>
+              {% else %}
+                <span class="badge badge-neutral">User</span>
+              {% endif %}
+            </td>
+            <td class="mono">{{ user.get('prediction_count', 0) }}</td>
+            <td>
+              {% if user.get('is_subscribed') %}
+                <span class="badge badge-accent">✦ Pro</span>
+              {% else %}
+                <span class="badge badge-neutral">Free</span>
+              {% endif %}
+            </td>
+            <td class="mono text-muted" style="font-size:0.8rem;">
+              {{ user.get('created_at', 'N/A')[:10] if user.get('created_at') else 'N/A' }}
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+    <div style="padding:60px; text-align:center;">
+      <p style="font-size:2rem; margin-bottom:16px;">📋</p>
+      <p>No users found. Users will appear here once they register.</p>
+      <p style="font-size:0.8rem; color:var(--text-3); margin-top:8px;">Make sure Supabase is configured correctly.</p>
+    </div>
+    {% endif %}
+  </div>
+</div>
+
+<script>
+document.getElementById('user-search')?.addEventListener('input', function() {
+  const q = this.value.toLowerCase();
+  document.querySelectorAll('#user-table tbody tr').forEach(row => {
+    row.style.display = row.textContent.toLowerCase().includes(q) ? '' : 'none';
+  });
+});
+</script>
+{% endblock %}

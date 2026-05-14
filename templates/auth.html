@@ -1,0 +1,140 @@
+{% extends "base.html" %}
+{% block title %}{{ 'Login' if mode == 'login' else 'Sign Up' }} — OncoLens{% endblock %}
+{% block content %}
+
+<div class="auth-page">
+  <div class="auth-card card fade-in">
+    <div class="logo">🔬 Onco·Lens</div>
+
+    <div class="auth-tabs">
+      <button class="auth-tab {{ 'active' if mode == 'login' }}" onclick="window.location='{{ url_for('login') }}'">Login</button>
+      <button class="auth-tab {{ 'active' if mode == 'signup' }}" onclick="window.location='{{ url_for('signup') }}'">Sign Up</button>
+    </div>
+
+    {% if mode == 'login' %}
+    <form method="POST" action="{{ url_for('login') }}">
+      <div class="form-group">
+        <label class="form-label">Email Address</label>
+        <input type="email" name="email" class="form-input" placeholder="you@hospital.com" required>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Password</label>
+        <input type="password" name="password" class="form-input" placeholder="••••••••" required>
+      </div>
+      <button type="submit" class="btn btn-primary btn-full" style="margin-top:8px;">Login →</button>
+      <p style="text-align:center; margin-top:20px; font-size:0.85rem; color:var(--text-3);">
+        Don't have an account? <a href="{{ url_for('signup') }}">Sign up free</a>
+      </p>
+    </form>
+
+    {% else %}
+    <!-- Role selector -->
+    <div style="margin-bottom:28px;">
+      <p class="form-label" style="text-align:center; margin-bottom:14px;">I am signing up as a…</p>
+      <div style="display:grid; grid-template-columns:1fr 1fr; gap:12px;" id="role-selector">
+        <label class="role-card" id="card-doctor">
+          <input type="radio" name="role_pick" value="doctor" style="display:none;">
+          <div class="role-card-inner">
+            <div class="role-icon">🩺</div>
+            <div class="role-title">Doctor</div>
+            <div class="role-desc">Run AI analyses, manage patients, view history</div>
+          </div>
+        </label>
+        <label class="role-card" id="card-patient">
+          <input type="radio" name="role_pick" value="patient" style="display:none;">
+          <div class="role-card-inner">
+            <div class="role-icon">🧑‍⚕️</div>
+            <div class="role-title">Patient</div>
+            <div class="role-desc">View your own results and medical records</div>
+          </div>
+        </label>
+      </div>
+    </div>
+
+    <form method="POST" action="{{ url_for('signup') }}" id="signup-form">
+      <input type="hidden" name="role" id="role-input" value="patient">
+      <div class="form-group">
+        <label class="form-label">Email Address</label>
+        <input type="email" name="email" class="form-input" placeholder="you@hospital.com" required>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Password</label>
+        <input type="password" name="password" class="form-input" placeholder="Minimum 8 characters" minlength="8" required>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Confirm Password</label>
+        <input type="password" id="confirm-pwd" class="form-input" placeholder="Repeat password" required>
+      </div>
+      <button type="submit" class="btn btn-primary btn-full" style="margin-top:8px;" id="signup-btn">Create Account →</button>
+      <p style="text-align:center; margin-top:20px; font-size:0.85rem; color:var(--text-3);">
+        Already have an account? <a href="{{ url_for('login') }}">Login</a>
+      </p>
+    </form>
+    {% endif %}
+
+    <div class="divider"></div>
+    <p style="font-size:0.75rem; color:var(--text-3); text-align:center;">
+      🔒 Secured by Supabase Auth. Your data is encrypted in transit and at rest.
+    </p>
+  </div>
+</div>
+
+<!-- Role card styles -->
+<style>
+.role-card {
+  cursor: pointer;
+  border-radius: var(--radius);
+  border: 2px solid var(--border-2);
+  transition: all var(--transition);
+  display: block;
+}
+.role-card:hover { border-color: var(--accent); }
+.role-card.selected {
+  border-color: var(--accent);
+  background: var(--accent-glow);
+}
+.role-card-inner {
+  padding: 18px 14px;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  align-items: center;
+}
+.role-icon  { font-size: 2rem; }
+.role-title { font-weight: 800; font-size: 0.95rem; color: var(--text); }
+.role-desc  { font-size: 0.72rem; color: var(--text-3); line-height: 1.4; }
+</style>
+
+<script>
+  // Role selector
+  const roleCards = document.querySelectorAll('.role-card');
+  const roleInput = document.getElementById('role-input');
+
+  // Default: select patient
+  document.getElementById('card-patient')?.classList.add('selected');
+
+  roleCards.forEach(card => {
+    card.addEventListener('click', () => {
+      roleCards.forEach(c => c.classList.remove('selected'));
+      card.classList.add('selected');
+      const val = card.querySelector('input[name=role_pick]').value;
+      roleInput.value = val;
+    });
+  });
+
+  // Password match validation
+  document.getElementById('signup-form')?.addEventListener('submit', function(e) {
+    const pwd     = document.querySelector('[name=password]').value;
+    const confirm = document.getElementById('confirm-pwd').value;
+    if (pwd !== confirm) {
+      e.preventDefault();
+      alert('Passwords do not match.');
+    }
+    if (!roleInput.value) {
+      e.preventDefault();
+      alert('Please select your role (Doctor or Patient).');
+    }
+  });
+</script>
+{% endblock %}

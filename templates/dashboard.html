@@ -1,0 +1,460 @@
+{% extends "base.html" %}
+{% block title %}Dashboard — OncoLens{% endblock %}
+{% block content %}
+
+<div class="container">
+  <div class="dash-layout">
+
+    <!-- Sidebar -->
+    <aside class="sidebar fade-in">
+      <div class="sidebar-user">
+        <div class="avatar">{{ session.email[0]|upper }}</div>
+        <h4>{{ session.email.split('@')[0] }}</h4>
+        <p style="font-size:0.78rem; margin-top:4px;">{{ session.email }}</p>
+        <div style="margin-top:10px; display:flex; gap:6px; justify-content:center; flex-wrap:wrap;">
+          {% if profile.get('is_subscribed') %}
+            <span class="badge badge-accent">✦ Pro</span>
+          {% else %}
+            <span class="badge badge-neutral">Free Tier</span>
+          {% endif %}
+          {% if session.role == 'doctor' %}
+            <span class="badge" style="background:rgba(0,149,255,0.15);color:var(--accent-2);border:1px solid var(--accent-2);">🩺 Doctor</span>
+          {% elif session.role == 'patient' %}
+            <span class="badge badge-neutral">🧑‍⚕️ Patient</span>
+          {% elif session.role == 'admin' %}
+            <span class="badge badge-warning">🛡 Admin</span>
+          {% endif %}
+        </div>
+      </div>
+
+      <nav class="sidebar-nav">
+        <a href="{{ url_for('dashboard') }}" class="active">📊 Dashboard</a>
+        {% if session.role in ('doctor', 'admin') %}
+        <a href="{{ url_for('patients') }}">👥 My Patients</a>
+        <a href="{{ url_for('new_patient') }}">➕ Add Patient</a>
+        {% endif %}
+        <a href="{{ url_for('subscription') }}">💎 Upgrade Plan</a>
+        {% if session.role == 'admin' %}
+        <a href="{{ url_for('admin') }}">🛡 Admin Panel</a>
+        {% endif %}
+        <a href="{{ url_for('support') }}">❓ Help & FAQ</a>
+        <a href="{{ url_for('logout') }}" style="color:var(--danger); margin-top:8px;">⎋ Logout</a>
+      </nav>
+
+      <div class="usage-bar">
+        {% set count = profile.get('prediction_count', 0) %}
+        {% set pct = [count * 20, 100]|min %}
+        <div class="usage-label">
+          <span>Predictions used</span>
+          <span class="mono">{{ count }}{% if not profile.get('is_subscribed') %}/5{% endif %}</span>
+        </div>
+        {% if not profile.get('is_subscribed') %}
+        <div class="progress-track">
+          <div class="progress-fill" style="width:{{ pct }}%;"></div>
+        </div>
+        <p style="font-size:0.75rem; margin-top:10px; color:var(--text-3);">
+          {% if count >= 5 %}
+            <span style="color:var(--danger);">Limit reached.</span>
+          {% else %}
+            {{ 5 - count }} analyses remaining
+          {% endif %}
+          <a href="{{ url_for('subscription') }}" style="margin-left:6px;">Upgrade</a>
+        </p>
+        {% else %}
+        <div class="progress-track"><div class="progress-fill" style="width:100%;"></div></div>
+        <p style="font-size:0.75rem; margin-top:10px; color:var(--accent);">Unlimited predictions</p>
+        {% endif %}
+      </div>
+    </aside>
+
+    <!-- Main content -->
+    <main class="dash-main">
+
+      <!-- ── Doctor: Patient selector ─────────────────────────────────── -->
+      {% if session.role in ('doctor', 'admin') %}
+      <div class="card fade-in" id="patient-selector-card">
+        <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:20px;">
+          <div>
+            <h3>Select Patient</h3>
+            <p style="font-size:0.82rem; margin-top:4px;">Choose an existing patient or add a new one before running an analysis.</p>
+          </div>
+          <a href="{{ url_for('new_patient') }}" class="btn btn-outline btn-sm">+ New Patient</a>
+        </div>
+
+        <div style="display:flex; gap:12px; align-items:flex-end; flex-wrap:wrap;">
+          <div style="flex:1; min-width:200px;">
+            <label class="form-label">Search &amp; select patient</label>
+            <select id="patient-select" class="form-input">
+              <option value="">— No patient selected (anonymous) —</option>
+            </select>
+          </div>
+          <button class="btn btn-outline btn-sm" id="clear-patient-btn" style="display:none; margin-bottom:1px;">✕ Clear</button>
+        </div>
+
+        <!-- Selected patient details card -->
+        <div id="selected-patient-info" style="display:none; margin-top:18px; padding:16px; background:var(--bg-3); border-radius:var(--radius); border:1px solid var(--border-2);">
+          <div style="display:grid; grid-template-columns:repeat(auto-fill,minmax(160px,1fr)); gap:12px;" id="patient-detail-grid"></div>
+          <div style="margin-top:12px; display:flex; gap:10px; flex-wrap:wrap;" id="patient-detail-actions"></div>
+        </div>
+      </div>
+      {% endif %}
+
+      <!-- ── Upload card ─────────────────────────────────────────────── -->
+      <div class="card fade-in-2" id="upload-card">
+        <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:24px;">
+          <div>
+            <h3>Image Analysis</h3>
+            <p style="font-size:0.85rem; margin-top:4px;">Upload a JPG or PNG histology/dermoscopy image</p>
+          </div>
+          <span class="badge badge-accent mono">CNN v1.0</span>
+        </div>
+
+        {% set blocked = (not profile.get('is_subscribed') and profile.get('prediction_count', 0) >= 5) %}
+
+        {% if blocked %}
+        <div style="text-align:center; padding:48px 20px; background:var(--bg-3); border-radius:var(--radius-lg); border:1px dashed var(--border-2);">
+          <div style="font-size:2.5rem; margin-bottom:16px;">🔒</div>
+          <h3 style="margin-bottom:8px;">Free Limit Reached</h3>
+          <p style="margin-bottom:24px;">You've used all 5 free predictions. Upgrade to Pro for unlimited analyses.</p>
+          <a href="{{ url_for('subscription') }}" class="btn btn-primary">Upgrade to Pro →</a>
+        </div>
+        {% else %}
+
+        <div class="upload-zone" id="upload-zone">
+          <input type="file" id="file-input" accept="image/jpeg,image/png,image/webp">
+          <span class="upload-icon">🖼️</span>
+          <h3>Drop your image here</h3>
+          <p>or click to browse your files</p>
+          <span class="btn btn-outline btn-sm" style="pointer-events:none;">Choose File</span>
+          <p style="font-size:0.75rem; margin-top:12px; color:var(--text-3);">Supported: JPG, PNG, WEBP · Max 10 MB</p>
+        </div>
+
+        <div class="preview-container mt-24" id="preview-container">
+          <img id="preview-img" class="preview-img" src="" alt="Preview">
+          <div class="preview-overlay">
+            <button class="btn btn-outline btn-sm" id="change-img-btn">↺ Change</button>
+            <button class="btn btn-primary" id="analyze-btn">🔬 Analyze</button>
+          </div>
+        </div>
+        {% endif %}
+      </div>
+
+      <!-- ── Result card ─────────────────────────────────────────────── -->
+      <div class="card result-card fade-in" id="result-card">
+        <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:28px;">
+          <h3>Analysis Result</h3>
+          <button class="btn btn-outline btn-sm" id="new-analysis-btn">+ New Analysis</button>
+        </div>
+
+        <!-- Patient info in result (doctor only) -->
+        <div id="result-patient-banner" style="display:none; margin-bottom:24px; padding:16px 20px; background:var(--bg-3); border-radius:var(--radius); border-left:3px solid var(--accent-2);">
+          <p style="font-size:0.72rem; font-weight:700; text-transform:uppercase; letter-spacing:0.1em; color:var(--text-3); margin-bottom:8px;">Patient on Report</p>
+          <div style="display:flex; flex-wrap:wrap; gap:20px;" id="result-patient-details"></div>
+        </div>
+
+        <div style="display:grid; grid-template-columns:auto 1fr; gap:40px; align-items:center;">
+          <div class="result-meter">
+            <svg width="180" height="180" viewBox="0 0 180 180">
+              <circle cx="90" cy="90" r="78" fill="none" stroke="var(--border-2)" stroke-width="10"/>
+              <circle id="meter-arc" cx="90" cy="90" r="78" fill="none"
+                      stroke="var(--accent)" stroke-width="10"
+                      stroke-linecap="round"
+                      stroke-dasharray="490"
+                      stroke-dashoffset="490"
+                      style="transition: stroke-dashoffset 1.2s cubic-bezier(0.4,0,0.2,1), stroke 0.4s ease;"/>
+            </svg>
+            <div class="meter-value">
+              <span class="result-score mono" id="result-score">0%</span>
+              <span class="result-label">Confidence</span>
+            </div>
+          </div>
+
+          <div>
+            <div id="result-badge-wrap" style="margin-bottom:16px;"></div>
+            <h2 id="result-label" style="font-size:2rem; margin-bottom:12px;">—</h2>
+            <p id="result-desc" style="margin-bottom:20px;"></p>
+            <div style="display:flex; gap:12px; flex-wrap:wrap;">
+              <div class="card card-sm" style="flex:1; min-width:140px;">
+                <p style="font-size:0.75rem; color:var(--text-3); margin-bottom:4px;">CLASSIFICATION</p>
+                <p class="mono" id="result-class" style="font-weight:700; color:var(--text);">—</p>
+              </div>
+              <div class="card card-sm" style="flex:1; min-width:140px;">
+                <p style="font-size:0.75rem; color:var(--text-3); margin-bottom:4px;">CONFIDENCE SCORE</p>
+                <p class="mono" id="result-conf-2" style="font-weight:700; color:var(--accent);">—</p>
+              </div>
+            </div>
+            <p style="font-size:0.75rem; margin-top:20px; color:var(--text-3);">
+              ⚠️ This result is for research purposes only. Consult a qualified medical professional for diagnosis.
+            </p>
+          </div>
+        </div>
+      </div>
+
+      <!-- ── History ─────────────────────────────────────────────────── -->
+      <div class="card fade-in-3">
+        <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:16px;">
+          <h3>Recent Activity</h3>
+          <span class="badge badge-neutral mono">Session only</span>
+        </div>
+        <div id="history-list">
+          <p style="font-size:0.875rem;">No analyses yet this session. Upload an image above to get started.</p>
+        </div>
+      </div>
+
+    </main>
+  </div>
+</div>
+
+<script src="{{ url_for('static', filename='js/main.js') }}"></script>
+<script>
+// ── Globals ──────────────────────────────────────────────────────────────────
+const IS_DOCTOR   = {{ 'true' if session.role in ('doctor', 'admin') else 'false' }};
+const uploadZone  = document.getElementById('upload-zone');
+const fileInput   = document.getElementById('file-input');
+const previewCont = document.getElementById('preview-container');
+const previewImg  = document.getElementById('preview-img');
+const analyzeBtn  = document.getElementById('analyze-btn');
+const changeBtn   = document.getElementById('change-img-btn');
+const resultCard  = document.getElementById('result-card');
+const newAnalysis = document.getElementById('new-analysis-btn');
+const historyList = document.getElementById('history-list');
+let sessionHistory = [];
+let selectedPatient = null;
+
+// ── Patient selector (doctor only) ───────────────────────────────────────────
+if (IS_DOCTOR) {
+  const patientSelect = document.getElementById('patient-select');
+  const clearBtn      = document.getElementById('clear-patient-btn');
+  const infoBox       = document.getElementById('selected-patient-info');
+
+  // Load patients
+  fetch('/api/patients')
+    .then(r => r.json())
+    .then(patients => {
+      patients.forEach(p => {
+        const opt = document.createElement('option');
+        opt.value = p.id;
+        opt.textContent = `${p.full_name}${p.patient_id ? ' [' + p.patient_id + ']' : ''}${p.age ? ' · ' + p.age + 'y' : ''}${p.gender ? ' · ' + p.gender : ''}`;
+        opt.dataset.patient = JSON.stringify(p);
+        patientSelect.appendChild(opt);
+      });
+
+      // Auto-select if URL has ?patient_id=
+      const params = new URLSearchParams(window.location.search);
+      const pid = params.get('patient_id');
+      if (pid) {
+        patientSelect.value = pid;
+        patientSelect.dispatchEvent(new Event('change'));
+      }
+    })
+    .catch(() => {});
+
+  patientSelect.addEventListener('change', () => {
+    const opt = patientSelect.selectedOptions[0];
+    if (!opt || !opt.value) {
+      selectedPatient = null;
+      infoBox.style.display = 'none';
+      clearBtn.style.display = 'none';
+      return;
+    }
+    try { selectedPatient = JSON.parse(opt.dataset.patient); } catch { selectedPatient = {id: opt.value, full_name: opt.textContent}; }
+    renderPatientInfo(selectedPatient);
+    infoBox.style.display = 'block';
+    clearBtn.style.display = 'inline-flex';
+  });
+
+  clearBtn?.addEventListener('click', () => {
+    patientSelect.value = '';
+    selectedPatient = null;
+    infoBox.style.display = 'none';
+    clearBtn.style.display = 'none';
+  });
+}
+
+function renderPatientInfo(p) {
+  const grid = document.getElementById('patient-detail-grid');
+  const actions = document.getElementById('patient-detail-actions');
+  const fields = [
+    ['👤 Name', p.full_name],
+    ['🪪 ID', p.patient_id],
+    ['🎂 Age', p.age ? p.age + ' yrs' : null],
+    ['⚧ Gender', p.gender],
+  ].filter(([_, v]) => v);
+
+  grid.innerHTML = fields.map(([label, val]) => `
+    <div>
+      <p style="font-size:0.7rem; color:var(--text-3); font-weight:700; text-transform:uppercase; letter-spacing:.08em; margin-bottom:3px;">${label}</p>
+      <p style="font-size:0.875rem; font-weight:700; color:var(--text);">${val}</p>
+    </div>
+  `).join('');
+
+  actions.innerHTML = `
+    <a href="/patients/${p.id}/history" class="btn btn-outline btn-sm">📋 View History</a>
+    <a href="/patients/${p.id}/edit" class="btn btn-outline btn-sm">✏️ Edit Patient</a>
+  `;
+}
+
+// ── File upload ───────────────────────────────────────────────────────────────
+if (uploadZone) {
+  uploadZone.addEventListener('dragover', e => { e.preventDefault(); uploadZone.classList.add('drag-over'); });
+  uploadZone.addEventListener('dragleave', () => uploadZone.classList.remove('drag-over'));
+  uploadZone.addEventListener('drop', e => {
+    e.preventDefault(); uploadZone.classList.remove('drag-over');
+    if (e.dataTransfer.files[0]) handleFile(e.dataTransfer.files[0]);
+  });
+  fileInput?.addEventListener('change', () => { if (fileInput.files[0]) handleFile(fileInput.files[0]); });
+}
+
+function handleFile(file) {
+  const reader = new FileReader();
+  reader.onload = e => {
+    previewImg.src = e.target.result;
+    uploadZone.style.display  = 'none';
+    previewCont.style.display = 'block';
+  };
+  reader.readAsDataURL(file);
+}
+
+changeBtn?.addEventListener('click', () => {
+  previewCont.style.display = 'none';
+  uploadZone.style.display  = 'block';
+  fileInput.value = '';
+});
+
+// ── Analyze ───────────────────────────────────────────────────────────────────
+analyzeBtn?.addEventListener('click', async () => {
+  if (!fileInput?.files[0]) return;
+  analyzeBtn.disabled = true;
+  analyzeBtn.innerHTML = '<span class="spinner"></span> Analyzing…';
+
+  const fd = new FormData();
+  fd.append('image', fileInput.files[0]);
+  if (selectedPatient?.id) fd.append('patient_id', selectedPatient.id);
+
+  try {
+    const res  = await fetch('/predict', { method: 'POST', body: fd });
+    const data = await res.json();
+
+    if (res.status === 403) { window.location.href = '/subscription'; return; }
+    if (data.error && !data.label) { alert(data.message || 'Prediction failed.'); return; }
+
+    showResult(data);
+  } catch {
+    alert('Network error. Please try again.');
+  } finally {
+    analyzeBtn.disabled = false;
+    analyzeBtn.innerHTML = '🔬 Analyze';
+  }
+});
+
+function showResult(data) {
+  resultCard.style.display = 'block';
+  resultCard.scrollIntoView({ behavior: 'smooth', block: 'start' });
+
+  const isMal = data.malignant;
+  const conf  = data.confidence;
+
+  // Arc animation
+  const circ = document.getElementById('meter-arc');
+  const offset = 490 - (490 * conf / 100);
+  setTimeout(() => {
+    circ.style.strokeDashoffset = offset;
+    circ.style.stroke = isMal ? 'var(--danger)' : 'var(--accent)';
+  }, 100);
+
+  // Counter animation
+  let current = 0;
+  const scoreEl = document.getElementById('result-score');
+  const step = conf / 60;
+  const interval = setInterval(() => {
+    current = Math.min(current + step, conf);
+    scoreEl.textContent = current.toFixed(1) + '%';
+    if (current >= conf) clearInterval(interval);
+  }, 16);
+
+  document.getElementById('result-badge-wrap').innerHTML = isMal
+    ? '<span class="badge badge-danger">⚠ Malignant Detected</span>'
+    : '<span class="badge badge-accent">✓ Benign Classification</span>';
+  document.getElementById('result-label').textContent = data.label;
+  document.getElementById('result-label').style.color = isMal ? 'var(--danger)' : 'var(--accent)';
+  document.getElementById('result-desc').textContent = isMal
+    ? 'The model has classified this image as potentially malignant. Please consult an oncologist immediately for further evaluation.'
+    : 'The model has classified this image as benign. Continue regular health check-ups as recommended by your physician.';
+  document.getElementById('result-class').textContent = data.label;
+  document.getElementById('result-conf-2').textContent = conf + '%';
+
+  // Patient banner in result
+  const banner = document.getElementById('result-patient-banner');
+  const detailEl = document.getElementById('result-patient-details');
+  const patient = data.patient || selectedPatient;
+
+  if (patient && patient.full_name) {
+    const fields = [
+      ['Name',    patient.full_name],
+      ['ID',      patient.patient_id],
+      ['Age',     patient.age ? patient.age + ' yrs' : null],
+      ['Gender',  patient.gender],
+      ['Phone',   patient.phone],
+      ['Email',   patient.email],
+    ].filter(([_, v]) => v);
+
+    detailEl.innerHTML = fields.map(([k, v]) => `
+      <div>
+        <p style="font-size:0.7rem;color:var(--text-3);font-weight:700;text-transform:uppercase;letter-spacing:.08em;margin-bottom:2px;">${k}</p>
+        <p style="font-size:0.875rem;font-weight:700;color:var(--text);">${v}</p>
+      </div>
+    `).join('');
+
+    if (patient.medical_history || patient.symptoms) {
+      if (patient.medical_history) detailEl.innerHTML += `
+        <div style="grid-column:1/-1; margin-top:8px;">
+          <p style="font-size:0.7rem;color:var(--text-3);font-weight:700;text-transform:uppercase;letter-spacing:.08em;margin-bottom:2px;">Medical History</p>
+          <p style="font-size:0.85rem;color:var(--text-2);">${patient.medical_history}</p>
+        </div>`;
+      if (patient.symptoms) detailEl.innerHTML += `
+        <div style="grid-column:1/-1; margin-top:4px;">
+          <p style="font-size:0.7rem;color:var(--text-3);font-weight:700;text-transform:uppercase;letter-spacing:.08em;margin-bottom:2px;">Current Symptoms</p>
+          <p style="font-size:0.85rem;color:var(--text-2);">${patient.symptoms}</p>
+        </div>`;
+    }
+
+    banner.style.display = 'block';
+  } else {
+    banner.style.display = 'none';
+  }
+
+  // History
+  sessionHistory.unshift({
+    label:    data.label,
+    conf,
+    malignant: isMal,
+    time:     new Date().toLocaleTimeString(),
+    patient:  patient?.full_name || null,
+  });
+  renderHistory();
+}
+
+function renderHistory() {
+  if (!sessionHistory.length) return;
+  historyList.innerHTML = sessionHistory.map(h => `
+    <div style="display:flex;align-items:center;justify-content:space-between;padding:12px 0;border-bottom:1px solid var(--border);">
+      <div style="display:flex;align-items:center;gap:12px;">
+        <span style="font-size:1.2rem;">${h.malignant ? '⚠️' : '✅'}</span>
+        <div>
+          <p style="font-weight:700;font-size:0.875rem;color:${h.malignant?'var(--danger)':'var(--accent)'};">${h.label}</p>
+          <p style="font-size:0.75rem;color:var(--text-3);">${h.time}${h.patient ? ' · ' + h.patient : ''}</p>
+        </div>
+      </div>
+      <span class="badge ${h.malignant?'badge-danger':'badge-accent'} mono">${h.conf}%</span>
+    </div>
+  `).join('');
+}
+
+newAnalysis?.addEventListener('click', () => {
+  resultCard.style.display  = 'none';
+  previewCont.style.display = 'none';
+  uploadZone.style.display  = 'block';
+  fileInput.value = '';
+});
+</script>
+{% endblock %}

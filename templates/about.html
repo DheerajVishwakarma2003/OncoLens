@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+{% block title %}About — OncoLens{% endblock %}
+{% block content %}
+
+<div class="container" style="padding-top:120px; padding-bottom:80px; max-width:840px;">
+  <div class="section-tag">Our Mission</div>
+  <h1 style="font-size:clamp(2rem,5vw,3.5rem); margin-bottom:24px;">Democratizing <em>Early Detection</em></h1>
+  <p style="font-size:1.1rem; margin-bottom:48px;">OncoLens was built on the belief that AI can extend the reach of oncology diagnostics — making expert-level screening accessible to clinics without specialist staff.</p>
+
+  <div class="divider"></div>
+
+  <div class="grid-2 mt-32" style="gap:48px;">
+    <div>
+      <h3 style="margin-bottom:16px;">The Technology</h3>
+      <p>Our CNN is based on a residual architecture with 224×224 RGB input. The model was trained with transfer learning from ImageNet weights, fine-tuned on annotated histology and dermoscopy datasets.</p>
+      <p style="margin-top:16px;">Training history shows stable convergence with validation loss dropping to ~0.674 after 10 epochs of fine-tuning.</p>
+    </div>
+    <div>
+      <h3 style="margin-bottom:16px;">Model Performance</h3>
+      <div class="card card-sm" style="margin-bottom:12px;">
+        <div style="display:flex; justify-content:space-between;">
+          <span style="font-size:0.85rem; color:var(--text-2);">Validation Accuracy</span>
+          <span class="mono" style="color:var(--accent);">~92%</span>
+        </div>
+      </div>
+      <div class="card card-sm" style="margin-bottom:12px;">
+        <div style="display:flex; justify-content:space-between;">
+          <span style="font-size:0.85rem; color:var(--text-2);">Val Loss (best)</span>
+          <span class="mono" style="color:var(--accent);">0.674</span>
+        </div>
+      </div>
+      <div class="card card-sm">
+        <div style="display:flex; justify-content:space-between;">
+          <span style="font-size:0.85rem; color:var(--text-2);">Input Resolution</span>
+          <span class="mono" style="color:var(--accent);">224 × 224 × 3</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="divider"></div>
+
+  <div style="background:rgba(255,77,106,0.08); border:1px solid var(--danger); border-radius:var(--radius); padding:24px; margin-top:32px;">
+    <h3 style="color:var(--danger); margin-bottom:8px;">⚠️ Important Disclaimer</h3>
+    <p>OncoLens is a research tool and is <strong>not intended for clinical diagnosis</strong>. Always consult a qualified oncologist or physician for medical decisions. This model's output should complement, not replace, professional medical evaluation.</p>
+  </div>
+</div>
+
+{% endblock %}

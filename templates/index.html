@@ -1,0 +1,126 @@
+{% extends "base.html" %}
+{% block title %}OncoLens — AI-Powered Cancer Detection{% endblock %}
+{% block content %}
+
+<!-- Hero -->
+<section class="hero">
+  <div class="container">
+    <div class="hero-grid">
+      <div class="fade-in">
+        <div class="hero-eyebrow">AI Medical Imaging</div>
+        <h1>Detect Cancer <em>Early.</em> Save Lives.</h1>
+        <p class="hero-desc">OncoLens uses a state-of-the-art Convolutional Neural Network to classify medical images as Benign or Malignant with clinical-grade precision.</p>
+        <div class="hero-cta">
+          <a href="{{ url_for('signup') }}" class="btn btn-primary">Start Free Analysis →</a>
+          <a href="{{ url_for('about') }}" class="btn btn-outline">Learn More</a>
+        </div>
+        <div class="hero-stats">
+          <div class="stat-item">
+            <div class="stat-num">~92%</div>
+            <div class="stat-label">Val Accuracy</div>
+          </div>
+          <div class="stat-item">
+            <div class="stat-num">224px</div>
+            <div class="stat-label">Input Resolution</div>
+          </div>
+          <div class="stat-item">
+            <div class="stat-num">&lt;2s</div>
+            <div class="stat-label">Inference Time</div>
+          </div>
+        </div>
+      </div>
+      <div class="hero-visual fade-in-2">
+        <div class="scan-ring">
+          <div class="scan-dot"></div>
+          <div class="scan-dot"></div>
+          <div class="scan-dot"></div>
+          <div class="scan-inner">🔬</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Features -->
+<section class="section" style="background:var(--bg-2);">
+  <div class="container">
+    <div class="center mb-24">
+      <div class="section-tag">Core Features</div>
+      <h2>Built for Precision Medicine</h2>
+      <p style="max-width:520px; margin:16px auto 0;">Every component is engineered for reliability, from model architecture to secure payment processing.</p>
+    </div>
+    <div class="grid-3 mt-32">
+      <div class="card fade-in">
+        <div class="feature-icon">🧠</div>
+        <h3>CNN Classification</h3>
+        <p style="margin-top:12px;">ResNet-inspired 224×224 CNN trained on histology and dermoscopy datasets. Binary output: Benign vs. Malignant.</p>
+      </div>
+      <div class="card fade-in-2">
+        <div class="feature-icon">🔐</div>
+        <h3>Secure Auth & RBAC</h3>
+        <p style="margin-top:12px;">Supabase-powered authentication with role-based access. Admins see all system stats; users manage their own predictions.</p>
+      </div>
+      <div class="card fade-in-3">
+        <div class="feature-icon">💳</div>
+        <h3>Razorpay Freemium</h3>
+        <p style="margin-top:12px;">5 free predictions to start. Upgrade to Pro with Razorpay for unlimited analyses and priority support.</p>
+      </div>
+      <div class="card fade-in">
+        <div class="feature-icon">📊</div>
+        <h3>Confidence Scores</h3>
+        <p style="margin-top:12px;">Every prediction returns a confidence percentage so clinicians can assess model certainty at a glance.</p>
+      </div>
+      <div class="card fade-in-2">
+        <div class="feature-icon">🌙</div>
+        <h3>Dark / Light Mode</h3>
+        <p style="margin-top:12px;">Full theme system with CSS variables. Preference is persisted in localStorage for a consistent experience.</p>
+      </div>
+      <div class="card fade-in-3">
+        <div class="feature-icon">💬</div>
+        <h3>AI Chatbot FAQ</h3>
+        <p style="margin-top:12px;">Floating assistant answers medical questions about cancer types, treatments, and model capabilities instantly.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- How it works -->
+<section class="section">
+  <div class="container">
+    <div class="center mb-24">
+      <div class="section-tag">Workflow</div>
+      <h2>Three Steps to a Diagnosis</h2>
+    </div>
+    <div class="grid-3 mt-32">
+      <div style="text-align:center;">
+        <div style="width:64px;height:64px;border-radius:50%;background:var(--accent-glow);border:2px solid var(--accent);display:flex;align-items:center;justify-content:center;font-family:var(--font-mono);font-size:1.4rem;font-weight:700;color:var(--accent);margin:0 auto 24px;">01</div>
+        <h3>Upload Image</h3>
+        <p style="margin-top:12px;">Upload a JPG or PNG histology or dermoscopy image from your device.</p>
+      </div>
+      <div style="text-align:center;">
+        <div style="width:64px;height:64px;border-radius:50%;background:var(--accent-glow);border:2px solid var(--accent);display:flex;align-items:center;justify-content:center;font-family:var(--font-mono);font-size:1.4rem;font-weight:700;color:var(--accent);margin:0 auto 24px;">02</div>
+        <h3>CNN Inference</h3>
+        <p style="margin-top:12px;">Our model normalises the image to 224×224 and runs forward propagation in under 2 seconds.</p>
+      </div>
+      <div style="text-align:center;">
+        <div style="width:64px;height:64px;border-radius:50%;background:var(--accent-glow);border:2px solid var(--accent);display:flex;align-items:center;justify-content:center;font-family:var(--font-mono);font-size:1.4rem;font-weight:700;color:var(--accent);margin:0 auto 24px;">03</div>
+        <h3>Get Results</h3>
+        <p style="margin-top:12px;">Receive a Benign/Malignant label with a confidence score displayed in an interactive meter.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- CTA -->
+<section class="section" style="background:var(--bg-2);">
+  <div class="container center">
+    <div class="card" style="max-width:640px; margin:0 auto; background:var(--surface); border-color:var(--accent); box-shadow:0 0 60px var(--accent-glow);">
+      <div style="font-size:3rem; margin-bottom:20px;">🧬</div>
+      <h2>Ready to start detecting?</h2>
+      <p style="margin:16px 0 32px;">Create a free account today. No credit card required for your first 5 analyses.</p>
+      <a href="{{ url_for('signup') }}" class="btn btn-primary" style="font-size:1rem; padding:14px 36px;">Create Free Account</a>
+    </div>
+  </div>
+</section>
+
+{% endblock %}

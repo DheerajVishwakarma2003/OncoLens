@@ -1,0 +1,94 @@
+{% extends "base.html" %}
+{% block title %}Plans & Pricing — OncoLens{% endblock %}
+{% block extra_head %}
+{% if rzp_key %}
+<script src="https://checkout.razorpay.com/v1/checkout.js"></script>
+{% endif %}
+{% endblock %}
+{% block content %}
+
+<div class="container section" style="padding-top:120px;">
+  <div class="center mb-24">
+    <div class="section-tag">Pricing</div>
+    <h2>Simple, Transparent Pricing</h2>
+    <p style="max-width:480px; margin:16px auto 0;">Start free and upgrade when you need unlimited analyses for your research or clinical workflow.</p>
+  </div>
+
+  {% if profile.get('is_subscribed') %}
+  <div class="card" style="max-width:560px; margin:0 auto 48px; border-color:var(--accent); background:var(--accent-glow); text-align:center;">
+    <div style="font-size:2rem; margin-bottom:12px;">✅</div>
+    <h3 style="color:var(--accent);">You're on the Pro Plan!</h3>
+    <p style="margin-top:8px;">Enjoy unlimited predictions and all premium features.</p>
+  </div>
+  {% endif %}
+
+  <div class="pricing-grid">
+    <!-- Free -->
+    <div class="pricing-card">
+      <span class="badge badge-neutral" style="margin-bottom:16px;">Free Tier</span>
+      <h3>Starter</h3>
+      <div class="price-amount">₹0 <span>/ forever</span></div>
+      <p class="price-period">No credit card required</p>
+      <ul class="price-features">
+        <li>5 image predictions</li>
+        <li>Benign / Malignant classification</li>
+        <li>Confidence score display</li>
+        <li>AI chatbot (medical FAQ)</li>
+        <li>Dark / Light mode</li>
+      </ul>
+      {% if session.user_id %}
+        <a href="{{ url_for('dashboard') }}" class="btn btn-outline btn-full">Go to Dashboard</a>
+      {% else %}
+        <a href="{{ url_for('signup') }}" class="btn btn-outline btn-full">Get Started Free</a>
+      {% endif %}
+    </div>
+
+    <!-- Pro -->
+    <div class="pricing-card featured">
+      <span class="badge badge-accent" style="margin-bottom:16px;">⭐ Most Popular</span>
+      <h3>Pro</h3>
+      <div class="price-amount">₹499 <span>/ month</span></div>
+      <p class="price-period">One-time payment, unlimited forever</p>
+      <ul class="price-features">
+        <li><strong>Unlimited</strong> predictions</li>
+        <li>All Free features included</li>
+        <li>Priority support</li>
+        <li>Export results as PDF</li>
+        <li>API access (coming soon)</li>
+      </ul>
+      {% if profile.get('is_subscribed') %}
+        <button class="btn btn-primary btn-full" disabled>✓ Already Subscribed</button>
+      {% elif rzp_key %}
+        <button class="btn btn-primary btn-full" id="pay-btn">Upgrade Now — ₹499</button>
+      {% else %}
+        <button class="btn btn-primary btn-full" disabled>Razorpay not configured</button>
+      {% endif %}
+    </div>
+  </div>
+
+  <!-- FAQ -->
+  <div style="margin-top:80px;">
+    <h3 style="text-align:center; margin-bottom:32px;">Pricing FAQ</h3>
+    <div class="accordion">
+      <div class="accordion-item">
+        <button class="accordion-btn">Is the free plan really free forever? <span class="accordion-icon">+</span></button>
+        <div class="accordion-body"><p>Yes! The free plan gives you 5 lifetime predictions at no cost. No credit card is ever required.</p></div>
+      </div>
+      <div class="accordion-item">
+        <button class="accordion-btn">How does the payment work? <span class="accordion-icon">+</span></button>
+        <div class="accordion-body"><p>We use Razorpay for secure payment processing. Once your ₹499 payment is verified, your account is instantly upgraded to unlimited predictions.</p></div>
+      </div>
+      <div class="accordion-item">
+        <button class="accordion-btn">Can I get a refund? <span class="accordion-icon">+</span></button>
+        <div class="accordion-body"><p>Refunds are evaluated on a case-by-case basis. Contact our support team within 7 days of purchase.</p></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="{{ url_for('static', filename='js/razorpay.js') }}"></script>
+<script>
+  const RZP_KEY = "{{ rzp_key or '' }}";
+  const USER_EMAIL = "{{ session.email or '' }}";
+</script>
+{% endblock %}

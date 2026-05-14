@@ -1,0 +1,68 @@
+{% extends "base.html" %}
+{% block title %}Support & FAQ — OncoLens{% endblock %}
+{% block content %}
+
+<div class="container" style="padding-top:120px; padding-bottom:80px;">
+  <div class="center mb-24">
+    <div class="section-tag">Help Center</div>
+    <h2>Support & FAQ</h2>
+    <p style="max-width:500px; margin:16px auto 0;">Find answers to common questions about using OncoLens, our AI model, and your subscription.</p>
+  </div>
+
+  <div style="display:grid; grid-template-columns:1fr 1fr; gap:60px; max-width:1100px; margin:60px auto 0;" class="support-grid">
+    <div>
+      <h3 style="margin-bottom:24px;">General Questions</h3>
+      <div class="accordion">
+        <div class="accordion-item">
+          <button class="accordion-btn">What types of images does OncoLens support? <span class="accordion-icon">+</span></button>
+          <div class="accordion-body"><p>OncoLens accepts JPG, PNG, and WEBP format histology and dermoscopy images. Images are automatically resized to 224×224 pixels for model input. Maximum file size is 10 MB.</p></div>
+        </div>
+        <div class="accordion-item">
+          <button class="accordion-btn">How accurate is the AI model? <span class="accordion-icon">+</span></button>
+          <div class="accordion-body"><p>Our CNN achieves approximately 92% accuracy on our validation dataset. However, accuracy may vary on out-of-distribution images. The model is a research tool and should not be used as sole diagnostic evidence.</p></div>
+        </div>
+        <div class="accordion-item">
+          <button class="accordion-btn">Is my medical data stored? <span class="accordion-icon">+</span></button>
+          <div class="accordion-body"><p>Uploaded images are processed in memory and are not permanently stored. Only your prediction count and subscription status are stored in our Supabase database.</p></div>
+        </div>
+        <div class="accordion-item">
+          <button class="accordion-btn">What does "Benign" vs "Malignant" mean? <span class="accordion-icon">+</span></button>
+          <div class="accordion-body"><p>Benign tumors are non-cancerous and do not invade nearby tissue. Malignant tumors are cancerous and can spread to other parts of the body. A malignant classification from our model warrants urgent consultation with an oncologist.</p></div>
+        </div>
+      </div>
+    </div>
+
+    <div>
+      <h3 style="margin-bottom:24px;">Account & Billing</h3>
+      <div class="accordion">
+        <div class="accordion-item">
+          <button class="accordion-btn">How do I upgrade my account? <span class="accordion-icon">+</span></button>
+          <div class="accordion-body"><p>Go to the Plans page and click "Upgrade Now". You'll be directed to our Razorpay payment page. Once your payment is verified, your account is instantly upgraded to Pro with unlimited predictions.</p></div>
+        </div>
+        <div class="accordion-item">
+          <button class="accordion-btn">What payment methods are accepted? <span class="accordion-icon">+</span></button>
+          <div class="accordion-body"><p>We accept UPI, credit/debit cards (Visa, Mastercard, RuPay), net banking, and major wallets through Razorpay.</p></div>
+        </div>
+        <div class="accordion-item">
+          <button class="accordion-btn">I made a payment but my account wasn't upgraded. What do I do? <span class="accordion-icon">+</span></button>
+          <div class="accordion-body"><p>This can happen if your browser closed before the payment was verified. Please contact support@oncolens.ai with your Razorpay payment ID and we'll manually verify and upgrade your account within 2 hours.</p></div>
+        </div>
+        <div class="accordion-item">
+          <button class="accordion-btn">Can I use OncoLens on multiple devices? <span class="accordion-icon">+</span></button>
+          <div class="accordion-body"><p>Yes! Your account (including Pro status and prediction count) is linked to your email. Log in on any device to access your account.</p></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div style="text-align:center; margin-top:80px;">
+    <h3 style="margin-bottom:12px;">Still need help?</h3>
+    <p style="margin-bottom:24px;">Our support team typically responds within 24 hours.</p>
+    <a href="{{ url_for('contact') }}" class="btn btn-primary">Contact Support</a>
+  </div>
+</div>
+
+<style>
+@media (max-width: 768px) { .support-grid { grid-template-columns: 1fr !important; } }
+</style>
+{% endblock %}

@@ -1,0 +1,93 @@
+{% extends "base.html" %}
+{% block title %}My Patients — OncoLens{% endblock %}
+{% block content %}
+
+<div class="container" style="padding-top:100px; padding-bottom:60px;">
+
+  <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:36px; flex-wrap:wrap; gap:16px;">
+    <div>
+      <div class="section-tag">Patient Management</div>
+      <h2 style="margin-top:4px;">My Patients</h2>
+      <p style="margin-top:6px;">Manage patient records and view analysis history.</p>
+    </div>
+    <a href="{{ url_for('new_patient') }}" class="btn btn-primary">+ Add New Patient</a>
+  </div>
+
+  {% if patients %}
+
+  <!-- Search -->
+  <div style="margin-bottom:20px;">
+    <input type="text" id="patient-search" class="form-input" style="max-width:360px;"
+           placeholder="🔍 Search by name, ID, or gender…">
+  </div>
+
+  <div class="card" style="padding:0; overflow:hidden;">
+    <div style="overflow-x:auto;">
+      <table class="data-table" id="patients-table">
+        <thead>
+          <tr>
+            <th>#</th>
+            <th>Name</th>
+            <th>Patient ID</th>
+            <th>Age</th>
+            <th>Gender</th>
+            <th>Phone</th>
+            <th>Added</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for p in patients %}
+          <tr>
+            <td class="mono text-muted">{{ loop.index }}</td>
+            <td>
+              <strong>{{ p.full_name }}</strong>
+              {% if p.email %}
+              <br><span style="font-size:0.75rem; color:var(--text-3);">{{ p.email }}</span>
+              {% endif %}
+            </td>
+            <td class="mono">{{ p.patient_id or '—' }}</td>
+            <td class="mono">{{ p.age or '—' }}</td>
+            <td>
+              {% if p.gender %}
+                <span class="badge badge-neutral">{{ p.gender }}</span>
+              {% else %}—{% endif %}
+            </td>
+            <td>{{ p.phone or '—' }}</td>
+            <td class="mono text-muted" style="font-size:0.8rem;">
+              {{ p.get('created_at','')[:10] if p.get('created_at') else 'N/A' }}
+            </td>
+            <td>
+              <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                <a href="{{ url_for('dashboard') }}?patient_id={{ p.id }}" class="btn btn-primary btn-sm" title="Analyse">🔬</a>
+                <a href="{{ url_for('patient_history', patient_id=p.id) }}" class="btn btn-outline btn-sm" title="History">📋</a>
+                <a href="{{ url_for('edit_patient', patient_id=p.id) }}" class="btn btn-outline btn-sm" title="Edit">✏️</a>
+              </div>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <script>
+    document.getElementById('patient-search').addEventListener('input', function() {
+      const q = this.value.toLowerCase();
+      document.querySelectorAll('#patients-table tbody tr').forEach(row => {
+        row.style.display = row.textContent.toLowerCase().includes(q) ? '' : 'none';
+      });
+    });
+  </script>
+
+  {% else %}
+  <div class="card" style="text-align:center; padding:60px 32px;">
+    <div style="font-size:3rem; margin-bottom:16px;">👥</div>
+    <h3 style="margin-bottom:8px;">No patients yet</h3>
+    <p style="margin-bottom:24px;">Add your first patient to start linking analyses to their records.</p>
+    <a href="{{ url_for('new_patient') }}" class="btn btn-primary">Add First Patient →</a>
+  </div>
+  {% endif %}
+
+</div>
+{% endblock %}
